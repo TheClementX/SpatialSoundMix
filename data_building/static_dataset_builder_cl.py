@@ -163,6 +163,7 @@ class SpatialSoundMixDatasetBuilder:
         binaural_sources: bool = True,
         mono_channel: str = "left",
         max_level_diff_db: float = 6.0,
+        default_absorption: float = None,
         rlr_threads: int = 1,
         instance_timeout: float = 1800.0,
         filter_by_semantic_scene: bool = True,
@@ -181,6 +182,8 @@ class SpatialSoundMixDatasetBuilder:
                 target keeps, one of MONO_CHANNELS
             max_level_diff_db: no speaker ends up more than this far below the loudest
                 speaker at the listener (see audibility_gains)
+            default_absorption: absorption (0-1) of surfaces with no other material;
+                higher is less reverberant. None keeps the material file's value (0.1)
             rlr_threads: CPU threads habitat-sim's ray tracer may use
             instance_timeout: seconds allowed per instance before a scene process is
                 killed and the scene skipped
@@ -203,6 +206,9 @@ class SpatialSoundMixDatasetBuilder:
         self.binaural_sources = binaural_sources
         self.mono_channel = mono_channel
         self.max_level_diff_db = max_level_diff_db
+        if default_absorption is not None and not 0.0 <= default_absorption <= 1.0:
+            raise ValueError(f"default_absorption must be between 0 and 1, not {default_absorption}")
+        self.default_absorption = default_absorption
         self.rlr_threads = rlr_threads
         self.instance_timeout = instance_timeout
         #set once a scene has been built with verification on
@@ -339,7 +345,7 @@ class SpatialSoundMixDatasetBuilder:
         }
         path = self.scene_material_path()
         num_fallback, num_default, num_unstable = write_scene_material_file(
-            self.audio_absorption_file, categories, path
+            self.audio_absorption_file, categories, path, self.default_absorption
         )
         print(
             f"materials: {len(categories)} categories, {num_fallback} without a label match, "
@@ -767,11 +773,14 @@ class SpatialSoundMixDatasetBuilder:
             "seed": self.seed,
             "max_level_diff_db": self.max_level_diff_db,
             "max_distance": max_distance,
+            "default_absorption": self.default_absorption,
         }
         path = os.path.join(data_write_path, "build_config.json")
         if os.path.isfile(path):
             with open(path) as f:
                 previous = json.load(f)
+            #builds from before default_absorption existed used the file's default
+            previous.setdefault("default_absorption", None)
             if previous != config:
                 raise ValueError(
                     f"{data_write_path} was built with {previous}, not {config}. "

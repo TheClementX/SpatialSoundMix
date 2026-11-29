@@ -126,28 +126,58 @@ _PHRASE_SPLIT = re.compile(r"\b(?:of|with|w|in|and|or|for|on)\b|[/,(]")
 
 
 
-def write_scene_material_file(material_file: str, categories, out_path: str) -> tuple[int, int, int]:
+def write_scene_material_file(
+    material_file: str, categories, out_path: str, default_absorption: float = None
+) -> tuple[int, int, int]:
     """Write a copy of material_file in which every category of a scene has a material.
 
     @param:
         material_file: the original RLR material file (e.g. mp3d_material_config.json)
         categories: the semantic category names present in the scene
         out_path: where the augmented copy is written
+        default_absorption: absorption (0-1, all frequencies) of the default material,
+            used by every surface with no other material; None keeps the file's value
     @return: the counts returned by augment_material_labels
     """
     with open(material_file) as f:
         database = json.load(f)
-    stats = augment_material_labels(database["materials"], categories)
+    materials = database["materials"]
+    if default_absorption is not None:
+        set_default_absorption(materials, default_absorption)
+    #with a custom default, categories that land on it are labelled explicitly, so
+    #they are guaranteed to get it rather than whatever RLR falls back to
+    stats = augment_material_labels(
+        materials, categories, label_default=default_absorption is not None
+    )
     with open(out_path, "w") as f:
         json.dump(database, f)
     return stats
 
 
-def augment_material_labels(materials: list[dict], categories) -> tuple[int, int, int]:
+def set_default_absorption(materials: list[dict], absorption: float) -> None:
+    """Set the default material's absorption to one value at every frequency band.
+    @param:
+        materials: the material list, modified in place
+        absorption: fraction of incident sound absorbed, 0-1 (the mp3d file uses 0.1)
+    """
+    if not 0.0 <= absorption <= 1.0:
+        raise ValueError(f"default absorption must be between 0 and 1, not {absorption}")
+    index = rlr_material_index("default", materials)
+    default = materials[0 if index is None else index]
+    #absorption is stored as [freq0, value0, freq1, value1, ...]
+    default["absorption"] = [
+        absorption if k % 2 else x for k, x in enumerate(default["absorption"])
+    ]
+
+
+def augment_material_labels(
+    materials: list[dict], categories, label_default: bool = False
+) -> tuple[int, int, int]:
     """Give every category of a scene an explicit material.
 
     Categories no label matches are appended as labels to their fallback material; those
-    that end on the default material are left to RLR's own default. Because RLR counts
+    that end on the default material are left to RLR's own default, or with
+    label_default appended to the default material too. Because RLR counts
     every label hit, a short added label can tip a longer category ("tin" inside
     "painting"), so any category whose intended material is no longer a strict winner
     gets another vote. Categories the original file already matched keep their material.
@@ -169,7 +199,8 @@ def augment_material_labels(materials: list[dict], categories) -> tuple[int, int
             index = fallback_material_index(category, original)
             if index == default:
                 num_default += 1
-                continue
+                if not label_default:
+                    continue
             materials[index].setdefault("labels", []).append(category)
             enforced[category] = index
         elif _is_strict_winner(category, original, index):

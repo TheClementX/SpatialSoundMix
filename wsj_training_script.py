@@ -78,13 +78,13 @@ config = {
 
     #saving
     'model_save_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints", 
-    'resume': True, 
+    'resume': False, 
     'model_load_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints/train_state.pth", 
     
     #set testing mode for only running inference
-    'test': False, 
+    'test': True, 
     'test_write_path': "/home/clem3nti/projects/SpatialSoundMix/test_audio", 
-    'test_model_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints/train_state.pth",
+    'test_model_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints/run10_SPNet_16dbsdr/train_state.pth",
 }
 
 def train(config): 

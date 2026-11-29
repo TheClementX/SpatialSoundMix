@@ -19,8 +19,9 @@ config = {
     #model 
     'num_speakers': 2,  
     'num_mics': 2, 
-    'dim_squeeze': 8, 
-    'num_layers': 8, 
+    'dim_squeeze': 16, 
+    'num_layers': 12,
+    'num_heads': 4,  
     'num_freqs': 129, 
     "stft_parameters": {
         "n_fft": 256,
@@ -45,7 +46,7 @@ config = {
     'batch_size_train': 4, 
     'batch_size_val': 2, 
     'batch_size_inf': 1,
-    'epochs': 50, 
+    'epochs': 40, 
     'warmup_epochs': None, 
     'grad_acum': True, 
     'grad_acum_steps': 1, 
@@ -60,10 +61,10 @@ config = {
     'final_div_factor': 1e3, 
 
     #dataloaders
-    'num_workers': 8, 
+    'num_workers': 10, 
     'pin_memory': True,
     'persistent_workers': False, 
-    'prefetch_factor': 4,
+    'prefetch_factor': 8,
 
     #inference
     "inf_chunksize": 64000, 
@@ -71,8 +72,8 @@ config = {
 
     #wandb
     'wandb_key': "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", 
-    'use_wandb': False, 
-    'run_name': "ablation:sa_sdr_full_run_spatial_net",
+    'use_wandb': True, 
+    'run_name': "ablation:damped_and_shortened_ears_spatial_net",
 
     #saving
     'model_save_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints", 
@@ -82,7 +83,7 @@ config = {
     #set testing mode for only running inference
     'test': False, 
     'test_write_path': "/home/clem3nti/projects/SpatialSoundMix/test_audio", 
-    'test_model_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints/train_state.pth",
+    'test_model_path': "/home/clem3nti/projects/SpatialSoundMix/checkpoints/run10_SPNet_16dbsdr/train_state.pth",
 }
 
 def train(config): 
@@ -93,6 +94,7 @@ def train(config):
         config['dim_squeeze'], 
         config['num_layers'], 
         config['num_freqs'], 
+        num_heads=config['num_heads'], 
         checkpointing = config['checkpointing']
     ).to(config['device'])
     print("model initialized")

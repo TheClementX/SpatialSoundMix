@@ -38,6 +38,8 @@ NUM_STATES_PER_SCENE = 120 #number of instances generated
 NUM_SOURCES_RANGE = (2, 2) #number of sources in mix
 MAX_DISTANCE = 5.0 #max speaker distance
 MAX_LEVEL_DIFF_DB = 4.0 # db difference between loudest speaker and everyother speaker
+#absorption in [0.0, 1.0] where 1.0 is most absorption
+DEFAULT_ABSORPTION = 0.9
 
 RETURN_SOURCES = True
 #how the source is generated
@@ -72,6 +74,7 @@ def main():
         binaural_sources=BINAURAL_SOURCES,
         mono_channel=MONO_CHANNEL,
         max_level_diff_db=MAX_LEVEL_DIFF_DB,
+        default_absorption=DEFAULT_ABSORPTION,
         rlr_threads=RLR_THREADS,
     )
     builder.build_dataset(
