@@ -230,7 +230,7 @@ class TFGridNetV2(nn.Module):
             assert len(input.shape) == 2
             input = input[..., None]  # [B, N, M]
 
-        mix_std_ = torch.std(input, dim=(1, 2), keepdim=True)  # [B, 1, 1]
+        mix_std_ = torch.std(input, dim=(1, 2), keepdim=True).clamp_min(1e-5)  # [B, 1, 1]
         input = input / mix_std_  # RMS normalization
 
         batch = _stft(input, ilens, self.n_fft, self.stride, self.window)  # [B, T, M, F]
