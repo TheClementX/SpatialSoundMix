@@ -101,7 +101,7 @@ class SpatialSoundMixStaticDataset(Dataset):
             if audio_len < self.slice_length: 
                 raise ValueError("audio example to short and underflowed window length")
 
-            #make sure overlap contains 2 speakers
+            start_idx = random.randint(0, max_len)
         else: 
             start_idx = max_len // 2
 

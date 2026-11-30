@@ -24,6 +24,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn import init
 from torch.nn.parameter import Parameter
+import torch.utils.checkpoint as cp 
 
 
 def get_layer(l_name: str, library=nn):
@@ -160,6 +161,7 @@ class TFGridNetV2(nn.Module):
         activation="prelu",
         eps=1.0e-5,
         use_builtin_complex=False,
+        checkpointing=True, 
     ):
         super().__init__()
         self.n_srcs = n_srcs
@@ -167,6 +169,8 @@ class TFGridNetV2(nn.Module):
         self.n_imics = n_imics
         assert n_fft % 2 == 0
         n_freqs = n_fft // 2 + 1
+
+        self.checkpointing = checkpointing
 
         if window is not None and not hasattr(torch, f"{window}_window"):
             raise ValueError(f"{window} window is not implemented")
@@ -237,9 +241,14 @@ class TFGridNetV2(nn.Module):
         batch = self.conv(batch)  # [B, -1, T, F]
 
         for ii in range(self.n_layers):
-            batch = self.blocks[ii](batch)  # [B, -1, T, F]
+            #adding checkpointing for higher resolution audio
+            layer = self.blocks[ii]
+            if self.training and self.checkpointing: 
+                batch = cp.checkpoint(layer, batch, use_reentrant=False)
+            else: 
+                batch = layer(batch)  # [B, -1, T, F]
 
-        batch = self.deconv(batch)  # [B, n_srcs*2, T, F]
+        batch = self.deconv(batch).float()  # [B, n_srcs*2, T, F]
 
         batch = batch.view([n_batch, self.n_srcs, 2, n_frames, n_freqs])
         batch = torch.complex(batch[:, :, 0], batch[:, :, 1])

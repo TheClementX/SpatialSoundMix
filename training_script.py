@@ -22,11 +22,11 @@ config = {
     'dim_squeeze': 16, 
     'num_layers': 12,
     'num_heads': 4,  
-    'num_freqs': 129, 
+    'num_freqs': 257, 
     "stft_parameters": {
-        "n_fft": 256,
-        "hop_length":  256 // 2,
-        "win_length": 256,
+        "n_fft": 512,
+        "hop_length":  512 // 2,
+        "win_length": 512,
         "in_channels": 2, #mixes are binaural
         "out_channels": 1, #separations are monaural
         "window": "hann"

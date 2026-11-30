@@ -331,6 +331,8 @@ class SpeechSeparationTrainer:
             mix, targets = mix.to(self.device), targets.to(self.device)
             istft_length = mix.shape[-1]
 
+            err = (mix[:, 0]  - targets.sum(dim=1)).abs().max() / mix[:, 0].abs().max()
+
             model_in, scale = self.audio_to_spatial_net_in(mix)
             with torch.amp.autocast(device_type=self.device, dtype=torch.bfloat16):
                 tf_predictions = self.model(model_in)
@@ -384,12 +386,13 @@ class SpeechSeparationTrainer:
                 peak_mem = torch.cuda.max_memory_allocated() / (1024 ** 3)
 
             progress.set_postfix(
+                err=f"{err}", 
                 loss=f"{loss_meter.val:.2f}", 
                 avg_loss=f"{loss_meter.avg:.2f}", 
                 lr=f"{self.optimizer.param_groups[0]['lr']:.6f}", 
                 cur_mem=f"{current_mem:.2f}GB", 
                 max_mem=f"{peak_mem:.2f}GB", 
-                total_norm=f"{total_norm}"
+                total_norm=f"{total_norm}", 
             )
 
 
